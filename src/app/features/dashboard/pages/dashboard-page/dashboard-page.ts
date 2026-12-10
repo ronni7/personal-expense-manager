@@ -7,6 +7,7 @@ import { DashboardStore } from '../../store/dashboard.store';
   imports: [MatCard, MatCardContent, MatCardTitle, MatCardHeader, CurrencyPipe],
   providers: [],
   templateUrl: './dashboard-page.html',
+
   styleUrl: './dashboard-page.scss',
 })
 export class DashboardPage {

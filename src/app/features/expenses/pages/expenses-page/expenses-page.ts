@@ -43,6 +43,7 @@ import { EXPENSE_TABLE_COLUMNS, ExpenseTableColumn } from './expense-table-colum
   ],
   providers: [],
   templateUrl: './expenses-page.html',
+
   styleUrl: './expenses-page.scss',
 })
 export class ExpensesPage {

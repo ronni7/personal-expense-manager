@@ -13,6 +13,7 @@ import { forkJoin } from 'rxjs';
   selector: 'app-shell',
   imports: [MatListModule, RouterLink, RouterLinkActive, RouterOutlet, MatSidenavModule],
   templateUrl: './app-shell.html',
+
   styleUrl: './app-shell.scss',
 })
 export class AppShell {
