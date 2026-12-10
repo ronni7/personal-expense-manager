@@ -26,6 +26,7 @@ import { AUTH_PERMISSIONS } from '../../../../auth/auth.permissions';
   ],
   providers: [BudgetsPageStore],
   templateUrl: './budgets-page.html',
+
   styleUrl: './budgets-page.scss',
 })
 export class BudgetsPage {

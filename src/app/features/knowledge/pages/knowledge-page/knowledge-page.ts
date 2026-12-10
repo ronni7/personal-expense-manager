@@ -9,6 +9,7 @@ import { placeholderValues } from '../knowledge-page-placeholder-values';
   selector: 'app-knowledge-page',
   templateUrl: './knowledge-page.html',
   styleUrl: './knowledge-page.scss',
+
   imports: [RouterLink, FormsModule, CurrencyPipe],
 })
 export class KnowledgePage {

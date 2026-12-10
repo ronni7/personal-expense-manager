@@ -7,7 +7,7 @@ import {
   provideZoneChangeDetection,
 } from '@angular/core';
 
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 
 import { provideRouter } from '@angular/router';
 
@@ -34,7 +34,7 @@ export const appConfig: ApplicationConfig = {
     }),
 
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
 
     {
       provide: LOCALE_ID,

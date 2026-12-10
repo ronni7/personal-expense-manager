@@ -8,6 +8,7 @@ import { BudgetFormComponent } from '../budget-form/budget-form';
 @Component({
   selector: 'app-budget-dialog',
   imports: [MatDialogModule, BudgetFormComponent],
+
   templateUrl: './budget-dialog.html',
 })
 export class BudgetDialogComponent {
