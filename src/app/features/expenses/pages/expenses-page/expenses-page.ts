@@ -16,7 +16,9 @@ import {
   MatTable,
 } from '@angular/material/table';
 
+import { ExpenseFilterPanel } from '../../components/expense-filter-panel/expense-filter-panel';
 import { ExpenseDialogData } from '../../model/expense-dialog-data.model';
+import { ExpenseFilterCriteria } from '../../model/expense-filter.model';
 import { ExpenseFormSubmit } from '../../model/expense-form-submit.model';
 import { Expense } from '../../model/expense.model';
 import { ExpensesPageStore } from '../store/expenses-page-store';
@@ -40,10 +42,10 @@ import { EXPENSE_TABLE_COLUMNS, ExpenseTableColumn } from './expense-table-colum
     MatSortHeader,
     MatDialogModule,
     MatIconModule,
+    ExpenseFilterPanel,
   ],
   providers: [],
   templateUrl: './expenses-page.html',
-
   styleUrl: './expenses-page.scss',
 })
 export class ExpensesPage {
@@ -89,11 +91,18 @@ export class ExpensesPage {
 
       if (result.id) {
         this.expensesPageStore.updateExpense(result.id, result.request);
-
         return;
       }
 
       this.expensesPageStore.addExpense(result.request);
     });
+  }
+
+  protected onApplyFilters(filters: ExpenseFilterCriteria): void {
+    this.expensesPageStore.setFilters(filters);
+  }
+
+  protected onClearFilters(): void {
+    this.expensesPageStore.clearFilters();
   }
 }

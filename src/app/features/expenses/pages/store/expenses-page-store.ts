@@ -14,17 +14,24 @@ import { CategoriesStore } from '../../../categories/store/category.store';
 import { ExpensesStore } from '../../store/expense.store';
 import { ExpenseTableColumn, isExpenseTableColumn } from '../expenses-page/expense-table-columns';
 import { CreateExpenseRequest } from '../../api/create-expense-request.model';
+import {
+  EMPTY_EXPENSE_FILTER_CRITERIA,
+  ExpenseFilterCriteria,
+} from '../../model/expense-filter.model';
+import { filterExpenses } from '../../model/expense-filter.logic';
 
 interface ExpensesPageState {
   sortColumn: ExpenseTableColumn;
   sortDirection: SortDirection;
   searchQuery: string;
+  appliedFilters: ExpenseFilterCriteria;
 }
 
 const initialState: ExpensesPageState = {
   sortColumn: 'date',
   sortDirection: 'desc',
   searchQuery: '',
+  appliedFilters: EMPTY_EXPENSE_FILTER_CRITERIA,
 };
 
 export const ExpensesPageStore = signalStore(
@@ -69,18 +76,19 @@ export const ExpensesPageStore = signalStore(
   })),
   withComputed((store) => ({
     filteredExpenses: computed(() => {
+      let expenses = filterExpenses(store.expensesWithCategory(), store.appliedFilters());
       const query = store.searchQuery().trim().toLowerCase();
 
-      if (!query) {
-        return store.expensesWithCategory();
+      if (query) {
+        expenses = expenses.filter((expense) => {
+          const description = expense.description.toLowerCase();
+          const category = expense.category?.name.toLowerCase() ?? '';
+
+          return description.includes(query) || category.includes(query);
+        });
       }
 
-      return store.expensesWithCategory().filter((expense) => {
-        const description = expense.description.toLowerCase();
-        const category = expense.category?.name.toLowerCase() ?? '';
-
-        return description.includes(query) || category.includes(query);
-      });
+      return expenses;
     }),
   })),
   withComputed((store) => ({
@@ -118,6 +126,18 @@ export const ExpensesPageStore = signalStore(
 
       return expenses;
     }),
+    activeFilterCount: computed(() => {
+      const filters = store.appliedFilters();
+
+      return [
+        filters.dateFrom !== null,
+        filters.dateTo !== null,
+        filters.description.trim().length > 0,
+        filters.categoryId !== null,
+        filters.amountFrom !== null,
+        filters.amountTo !== null,
+      ].filter(Boolean).length;
+    }),
   })),
 
   withMethods((store) => ({
@@ -142,6 +162,17 @@ export const ExpensesPageStore = signalStore(
     },
     updateExpense(id: string, request: CreateExpenseRequest) {
       store.expensesStore.updateExpense({ id, request });
+    },
+    setFilters(filters: ExpenseFilterCriteria) {
+      patchState(store, {
+        appliedFilters: filters,
+      });
+    },
+
+    clearFilters() {
+      patchState(store, {
+        appliedFilters: EMPTY_EXPENSE_FILTER_CRITERIA,
+      });
     },
   })),
 );

@@ -28,6 +28,7 @@
           type="search"
           placeholder="Search expenses..."
           (input)="onSearchQueryChange($event)"
+          [value]="expensesPageStore.searchQuery()"
           class="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-sm text-slate-100 shadow-sm outline-none transition duration-200 placeholder:text-slate-400 focus:border-sky-400 focus:ring-4 focus:ring-sky-500/20"
         />
 
@@ -43,17 +44,24 @@
       </div>
     </header>
 
+    <app-expense-filter-panel
+      [categories]="expensesPageStore.categories()"
+      [activeFilterCount]="expensesPageStore.activeFilterCount()"
+      (applyFilters)="onApplyFilters($event)"
+      (clearFilters)="onClearFilters()"
+    />
+
     <div
       class="flex flex-1 flex-col rounded-2xl border border-slate-800 bg-slate-900/40 p-3 shadow-sm sm:p-4"
     >
       @if (expensesPageStore.expenseCount() === 0) {
-        <p id="expensesPageNoExpensesText" class="text-xl text-gray-500">No expenses yet.</p>
+        <p id="expensesPageNoExpensesText" class="text-xl text-gray-500">No expenses.</p>
       } @else if (expensesPageStore.sortedExpenses().length === 0) {
         <p
           id="expensesPageNoSearchResultsText"
           class="mt-4 text-center text-base font-medium text-slate-500 italic"
         >
-          No expenses match your search.
+          No expenses match the selected filters.
         </p>
       } @else {
         <table

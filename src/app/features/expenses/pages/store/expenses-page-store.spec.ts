@@ -384,6 +384,138 @@ describe('ExpensesPageStore', () => {
     expect(store.sortedExpenses()[0].id).toBe('1');
     expect(store.sortedExpenses().map((expense) => expense.id)).toEqual(['1', '3']);
   });
+
+  test('should filter expenses by date from inclusively', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: '2026-08-10',
+      dateTo: null,
+      description: '',
+      categoryId: null,
+      amountFrom: null,
+      amountTo: null,
+    });
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['1']);
+  });
+
+  test('should filter expenses by date to inclusively', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: null,
+      dateTo: '2026-08-09',
+      description: '',
+      categoryId: null,
+      amountFrom: null,
+      amountTo: null,
+    });
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['2']);
+  });
+
+  test('should filter descriptions partially and case-insensitively', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: null,
+      dateTo: null,
+      description: '  ROCER  ',
+      categoryId: null,
+      amountFrom: null,
+      amountTo: null,
+    });
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['1']);
+  });
+
+  test('should filter expenses by category identifier', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: null,
+      dateTo: null,
+      description: '',
+      categoryId: 'bills',
+      amountFrom: null,
+      amountTo: null,
+    });
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['2']);
+  });
+
+  test('should filter by amount boundaries inclusively', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: null,
+      dateTo: null,
+      description: '',
+      categoryId: null,
+      amountFrom: 45,
+      amountTo: 120,
+    });
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['1', '2']);
+  });
+
+  test('should combine all active filters using AND logic', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: '2026-08-10',
+      dateTo: '2026-08-10',
+      description: 'gro',
+      categoryId: 'food',
+      amountFrom: 45,
+      amountTo: 45,
+    });
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['1']);
+  });
+
+  test('should clear structured and legacy filters', () => {
+    expensesStoreMock.expenses.set(expenses);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setSearchQuery('groceries');
+    store.setFilters({
+      dateFrom: '2026-08-10',
+      dateTo: '2026-08-10',
+      description: 'groceries',
+      categoryId: 'food',
+      amountFrom: 45,
+      amountTo: 45,
+    });
+    store.setSearchQuery('');
+    store.clearFilters();
+
+    expect(store.filteredExpenses().map((expense) => expense.id)).toEqual(['1', '2']);
+  });
+
+  test('should sort filtered expense results', () => {
+    expensesStoreMock.expenses.set(expensesSortingMock);
+    const store = TestBed.inject(ExpensesPageStore);
+
+    store.setFilters({
+      dateFrom: null,
+      dateTo: null,
+      description: 'groceries',
+      categoryId: null,
+      amountFrom: null,
+      amountTo: null,
+    });
+    store.setSort({ active: 'amount', direction: 'asc' });
+
+    expect(store.sortedExpenses().map((expense) => expense.id)).toEqual(['3', '1']);
+  });
 });
 
 ////////////////////// UI ZONE ////////////////////////////
@@ -458,7 +590,7 @@ describe('ExpensesPageUI', () => {
     const noExpensesEl = fixture.debugElement.query(By.css('#expensesPageNoExpensesText'));
 
     expect(noExpensesEl).toBeTruthy();
-    expect(noExpensesEl.nativeElement.textContent).toContain('No expenses yet.');
+    expect(noExpensesEl.nativeElement.textContent).toContain('No expenses.');
   });
 
   //// Mat table related /////
@@ -596,5 +728,96 @@ describe('ExpensesPageUI', () => {
     expect(fixture.debugElement.query(By.css('#expensesPageNoSearchResultsText'))).toBeTruthy();
 
     expect(fixture.debugElement.query(By.css('tr[mat-row]'))).toBeNull();
+  });
+
+  test('should apply structured filters from the filter panel', () => {
+    expensesStoreMock.expenses.set(expenses);
+    expensesStoreMock.expenseCount.set(expenses.length);
+    fixture.detectChanges();
+
+    const description = fixture.debugElement.query(
+      By.css('#expensesFilterDescription'),
+    ).nativeElement;
+    description.value = 'electric';
+    description.dispatchEvent(new Event('input'));
+
+    fixture.debugElement.query(By.css('#expensesFilterApplyButton')).nativeElement.click();
+    fixture.detectChanges();
+
+    const rows = fixture.debugElement.queryAll(By.css('tr[mat-row]'));
+    expect(rows.length).toBe(1);
+    expect(rows[0].nativeElement.textContent).toContain('Electricity');
+  });
+
+  test('should clear active structured filters', () => {
+    expensesStoreMock.expenses.set(expenses);
+    expensesStoreMock.expenseCount.set(expenses.length);
+    fixture.detectChanges();
+
+    const description = fixture.debugElement.query(
+      By.css('#expensesFilterDescription'),
+    ).nativeElement;
+    description.value = 'groceries';
+    description.dispatchEvent(new Event('input'));
+    fixture.debugElement.query(By.css('#expensesFilterApplyButton')).nativeElement.click();
+    fixture.detectChanges();
+    expect(fixture.debugElement.queryAll(By.css('tr[mat-row]')).length).toBe(1);
+
+    fixture.debugElement.query(By.css('#expensesFilterClearButton')).nativeElement.click();
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.queryAll(By.css('tr[mat-row]')).length).toBe(2);
+  });
+
+  test('should display invalid date range validation', () => {
+    fixture.detectChanges();
+
+    const dateFrom = fixture.debugElement.query(By.css('#expensesFilterDateFrom')).nativeElement;
+    const dateTo = fixture.debugElement.query(By.css('#expensesFilterDateTo')).nativeElement;
+    dateFrom.value = '2026-08-11';
+    dateFrom.dispatchEvent(new Event('input'));
+    dateTo.value = '2026-08-09';
+    dateTo.dispatchEvent(new Event('input'));
+
+    fixture.debugElement.query(By.css('#expensesFilterApplyButton')).nativeElement.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Date from cannot be later than date to.');
+  });
+
+  test('should display invalid amount range validation', () => {
+    fixture.detectChanges();
+
+    const amountFrom = fixture.debugElement.query(
+      By.css('#expensesFilterAmountFrom'),
+    ).nativeElement;
+    const amountTo = fixture.debugElement.query(By.css('#expensesFilterAmountTo')).nativeElement;
+    amountFrom.value = '200';
+    amountFrom.dispatchEvent(new Event('input'));
+    amountTo.value = '100';
+    amountTo.dispatchEvent(new Event('input'));
+
+    fixture.debugElement.query(By.css('#expensesFilterApplyButton')).nativeElement.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Amount from cannot be greater than amount to.',
+    );
+  });
+
+  test('should display the filter section collapsed and expandable', () => {
+    fixture.detectChanges();
+
+    const panel = fixture.debugElement.query(By.css('#expensesFilterPanel'));
+    const summary = fixture.debugElement.query(By.css('#expensesFilterToggle'));
+
+    expect(panel).toBeTruthy();
+    expect((panel.nativeElement as HTMLDetailsElement).open).toBe(false);
+    expect(summary.nativeElement.textContent).toContain('Filters');
+
+    panel.nativeElement.open = true;
+    fixture.detectChanges();
+
+    expect((panel.nativeElement as HTMLDetailsElement).open).toBe(true);
   });
 });
